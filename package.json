@@ -1,0 +1,82 @@
+{
+  "name": "duplicate-line",
+  "displayName": "Duplicate Line (Ctrl+D) & Duplicate File/Folder",
+  "description": "Duplicate the current line or selection with Ctrl+D, and duplicate files/folders from the Explorer.",
+  "version": "0.2.0",
+  "publisher": "ZlatkoBratkovic",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/oktalz/code-duplicate-line.git"
+  },
+  "bugs": {
+    "url": "https://github.com/oktalz/code-duplicate-line/issues"
+  },
+  "homepage": "https://github.com/oktalz/code-duplicate-line#readme",
+  "engines": {
+    "vscode": "^1.60.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onCommand:duplicateLine.duplicate",
+    "onCommand:duplicateLine.duplicateFile",
+    "onCommand:duplicateLine.duplicateFolder"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "duplicateLine.duplicate",
+        "title": "Duplicate Line or Selection"
+      },
+      {
+        "command": "duplicateLine.duplicateFile",
+        "title": "Duplicate File"
+      },
+      {
+        "command": "duplicateLine.duplicateFolder",
+        "title": "Duplicate Folder"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "duplicateLine.duplicate",
+        "key": "ctrl+d",
+        "mac": "cmd+d",
+        "when": "editorTextFocus && !editorReadonly"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "duplicateLine.duplicateFile",
+          "when": "!explorerResourceIsFolder",
+          "group": "5_cutcopypaste@40"
+        },
+        {
+          "command": "duplicateLine.duplicateFolder",
+          "when": "explorerResourceIsFolder && !explorerResourceIsRoot",
+          "group": "5_cutcopypaste@40"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "duplicateLine.duplicateFile",
+          "when": "false"
+        },
+        {
+          "command": "duplicateLine.duplicateFolder",
+          "when": "false"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.0.0"
+  }
+}
