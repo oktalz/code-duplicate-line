@@ -2,7 +2,7 @@
   "name": "duplicate-line",
   "displayName": "Duplicate Line (Ctrl+D) & Duplicate File/Folder",
   "description": "Duplicate the current line or selection with Ctrl+D, and duplicate files/folders from the Explorer.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "ZlatkoBratkovic",
   "license": "MIT",
   "repository": {

@@ -70,8 +70,27 @@ async function duplicate() {
 
 const posix = require('path').posix;
 
+let log = { appendLine() {} };
+
 function parentOf(uri) {
   return uri.with({ path: posix.dirname(uri.path) });
+}
+
+/** Accept a real Uri, or a plain { scheme, path, ... } object some hosts pass. */
+function toUri(value) {
+  if (!value) return undefined;
+  if (value instanceof vscode.Uri) return value;
+  if (typeof value === 'string') return vscode.Uri.parse(value);
+  if (typeof value.scheme === 'string' && typeof value.path === 'string') {
+    return vscode.Uri.from({
+      scheme: value.scheme,
+      authority: value.authority || '',
+      path: value.path,
+      query: value.query || '',
+      fragment: value.fragment || '',
+    });
+  }
+  return undefined;
 }
 
 async function exists(uri) {
@@ -89,28 +108,50 @@ async function freeName(uri, isFolder) {
   const ext = isFolder ? '' : posix.extname(name);
   const base = name.slice(0, name.length - ext.length);
   const parent = parentOf(uri);
-  for (let i = 1; ; i++) {
+  for (let i = 1; i <= 1000; i++) {
     const candidate = `${base} copy${i > 1 ? ' ' + i : ''}${ext}`;
     if (!(await exists(vscode.Uri.joinPath(parent, candidate)))) return candidate;
   }
+  throw new Error('Could not find a free name for the copy.');
+}
+
+async function copyTo(source, target) {
+  log.appendLine(`copy ${source.toString()} -> ${target.toString()}`);
+  await vscode.workspace.fs.copy(source, target, { overwrite: false });
+  // Some setups (e.g. code-server on Docker volumes or network mounts) miss file
+  // watcher events, so refresh the Explorer explicitly.
+  await vscode.commands.executeCommand('workbench.files.action.refreshFilesExplorer').then(
+    undefined,
+    () => undefined
+  );
 }
 
 async function duplicateResource(isFolder, clicked, allSelected) {
+  log.appendLine(
+    `duplicate ${isFolder ? 'folder' : 'file'}: clicked=${clicked && clicked.toString()} selected=${Array.isArray(allSelected) ? allSelected.length : typeof allSelected}`
+  );
+
   // Explorer passes (clickedUri, selectedUris); fall back to the active editor's file.
-  let uris = allSelected && allSelected.length ? allSelected : clicked ? [clicked] : [];
+  let uris = (Array.isArray(allSelected) ? allSelected : []).map(toUri).filter(Boolean);
+  if (!uris.length && toUri(clicked)) uris = [toUri(clicked)];
   if (!uris.length && !isFolder && vscode.window.activeTextEditor) {
     uris = [vscode.window.activeTextEditor.document.uri];
   }
-  if (!uris.length) return;
+  if (!uris.length) {
+    vscode.window.showWarningMessage(
+      `Duplicate ${isFolder ? 'Folder' : 'File'}: no ${isFolder ? 'folder' : 'file'} selected.`
+    );
+    return;
+  }
 
   // Several items selected: duplicate each one with an automatic name, without asking.
   if (uris.length > 1) {
     for (const uri of uris) {
       const stat = await vscode.workspace.fs.stat(uri);
       const folder = (stat.type & vscode.FileType.Directory) !== 0;
-      const target = vscode.Uri.joinPath(parentOf(uri), await freeName(uri, folder));
-      await vscode.workspace.fs.copy(uri, target, { overwrite: false });
+      await copyTo(uri, vscode.Uri.joinPath(parentOf(uri), await freeName(uri, folder)));
     }
+    vscode.window.setStatusBarMessage(`Duplicated ${uris.length} items`, 4000);
     return;
   }
 
@@ -131,28 +172,52 @@ async function duplicateResource(isFolder, clicked, allSelected) {
       return undefined;
     },
   });
-  if (!newName) return;
-
-  const target = vscode.Uri.joinPath(parent, newName.trim());
-  try {
-    await vscode.workspace.fs.copy(source, target, { overwrite: false });
-  } catch (err) {
-    vscode.window.showErrorMessage(`Could not duplicate: ${err.message || err}`);
+  if (!newName) {
+    log.appendLine('cancelled');
     return;
   }
+
+  const target = vscode.Uri.joinPath(parent, newName.trim());
+  await copyTo(source, target);
+  vscode.window.setStatusBarMessage(`Duplicated to ${posix.basename(target.path)}`, 4000);
   if (!isFolder) await vscode.window.showTextDocument(target, { preview: false });
 }
 
+/** Run a command handler; never fail silently. */
+function safe(name, fn) {
+  return async (...args) => {
+    try {
+      await fn(...args);
+    } catch (err) {
+      const msg = (err && err.message) || String(err);
+      log.appendLine(`${name} failed: ${(err && err.stack) || msg}`);
+      vscode.window.showErrorMessage(`${name} failed: ${msg}`);
+    }
+  };
+}
+
+function register(context, id, handler) {
+  try {
+    context.subscriptions.push(vscode.commands.registerCommand(id, handler));
+  } catch (err) {
+    // Happens when another copy of this extension (e.g. an older install) already owns the ID.
+    const msg = `Could not register "${id}": ${(err && err.message) || err}. Is another copy of this extension installed?`;
+    log.appendLine(msg);
+    vscode.window.showErrorMessage(msg);
+  }
+}
+
 function activate(context) {
-  context.subscriptions.push(
-    vscode.commands.registerCommand('duplicateLine.duplicate', duplicate),
-    vscode.commands.registerCommand('duplicateLine.duplicateFile', (uri, uris) =>
-      duplicateResource(false, uri, uris)
-    ),
-    vscode.commands.registerCommand('duplicateLine.duplicateFolder', (uri, uris) =>
-      duplicateResource(true, uri, uris)
-    )
-  );
+  const channel = vscode.window.createOutputChannel('Duplicate Line');
+  context.subscriptions.push(channel);
+  log = channel;
+  log.appendLine('activated');
+
+  register(context, 'duplicateLine.duplicate', safe('Duplicate', duplicate));
+  register(context, 'duplicateLine.duplicateFile',
+    safe('Duplicate File', (uri, uris) => duplicateResource(false, uri, uris)));
+  register(context, 'duplicateLine.duplicateFolder',
+    safe('Duplicate Folder', (uri, uris) => duplicateResource(true, uri, uris)));
 }
 
 function deactivate() {}

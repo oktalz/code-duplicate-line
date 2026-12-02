@@ -73,16 +73,16 @@ It uses only standard VS Code APIs, so it runs the same way in each of these edi
 
 ```sh
 npm install
-npm run package        # -> duplicate-line-0.2.0.vsix
+npm run package        # -> duplicate-line-0.2.1.vsix
 ```
 
 ## Install
 
 | Editor | How |
 | --- | --- |
-| VS Code | `code --install-extension duplicate-line-0.2.0.vsix` |
-| Windsurf (Codeium) | `windsurf --install-extension duplicate-line-0.2.0.vsix`, or Extensions view → `...` → *Install from VSIX...* |
-| code-server | `code-server --install-extension duplicate-line-0.2.0.vsix`, or upload the file and use Extensions → `...` → *Install from VSIX...* |
+| VS Code | `code --install-extension duplicate-line-0.2.1.vsix` |
+| Windsurf (Codeium) | `windsurf --install-extension duplicate-line-0.2.1.vsix`, or Extensions view → `...` → *Install from VSIX...* |
+| code-server | `code-server --install-extension duplicate-line-0.2.1.vsix`, or upload the file and use Extensions → `...` → *Install from VSIX...* |
 
 ## Develop
 
