@@ -2,7 +2,7 @@
   "name": "duplicate-line",
   "displayName": "Duplicate Line (Ctrl+D) & Duplicate File/Folder",
   "description": "Duplicate the current line or selection with Ctrl+D, and duplicate files/folders from the Explorer.",
-  "version": "0.2.1",
+  "version": "1.0.0",
   "publisher": "ZlatkoBratkovic",
   "license": "MIT",
   "repository": {
@@ -40,6 +40,18 @@
         "title": "Duplicate Folder"
       }
     ],
+    "configuration": {
+      "title": "Duplicate Line",
+      "properties": {
+        "duplicateLine.copySuffix": {
+          "type": "string",
+          "default": ".cp",
+          "pattern": "^[^\\\\/]+$",
+          "patternErrorMessage": "Must not be empty and must not contain / or \\.",
+          "markdownDescription": "Text added to the name of a duplicated file or folder, before the file extension. With `.cp`, `a.txt` becomes `a.cp.txt`, then `a.cp.2.txt`. If it starts with `.`, `_`, `-` or a space, that character also separates the counter (for example `_copy` gives `a_copy.txt`, `a_copy_2.txt`)."
+        }
+      }
+    },
     "keybindings": [
       {
         "command": "duplicateLine.duplicate",

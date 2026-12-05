@@ -102,14 +102,29 @@ async function exists(uri) {
   }
 }
 
-/** "a.txt" -> "a copy.txt", then "a copy 2.txt", ... (folders get no extension split). */
+const DEFAULT_SUFFIX = '.cp';
+
+/** The `duplicateLine.copySuffix` setting; falls back to the default if empty or invalid. */
+function copySuffix(uri) {
+  const value = vscode.workspace.getConfiguration('duplicateLine', uri).get('copySuffix', DEFAULT_SUFFIX);
+  return typeof value === 'string' && value !== '' && !/[\\/]/.test(value) ? value : DEFAULT_SUFFIX;
+}
+
+/**
+ * With suffix ".cp": "a.txt" -> "a.cp.txt", then "a.cp.2.txt", ...
+ * If the suffix starts with a separator (. _ - or space), the counter reuses it
+ * ("_copy" -> "a_copy_2.txt"); otherwise the number is appended ("copy" -> "acopy2.txt").
+ * Folders get no extension split.
+ */
 async function freeName(uri, isFolder) {
   const name = posix.basename(uri.path);
   const ext = isFolder ? '' : posix.extname(name);
   const base = name.slice(0, name.length - ext.length);
   const parent = parentOf(uri);
+  const suffix = copySuffix(uri);
+  const sep = /^[._\- ]/.test(suffix) ? suffix[0] : '';
   for (let i = 1; i <= 1000; i++) {
-    const candidate = `${base} copy${i > 1 ? ' ' + i : ''}${ext}`;
+    const candidate = `${base}${suffix}${i > 1 ? sep + i : ''}${ext}`;
     if (!(await exists(vscode.Uri.joinPath(parent, candidate)))) return candidate;
   }
   throw new Error('Could not find a free name for the copy.');

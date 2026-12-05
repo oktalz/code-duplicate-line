@@ -12,9 +12,29 @@ Press **Ctrl+D** (Cmd+D on macOS) in the editor:
 ## Duplicate file / folder
 
 Right-click a file or folder in the Explorer and choose **Duplicate File** or **Duplicate Folder**.
-You are asked for the new name. A free name such as `name copy.ext` is suggested.
+You are asked for the new name. A free name such as `name.cp.ext` is suggested (then `name.cp.2.ext`, `name.cp.3.ext`, ...).
 The copy goes in the same folder, and a duplicated file opens in the editor.
 If you select several items, each one is copied with an automatic name and you are not asked.
+
+### Setting: copy suffix
+
+`duplicateLine.copySuffix` (default `.cp`) is the text added before the file extension.
+Change it in *Settings* (search for "copy suffix") or in `settings.json`:
+
+```jsonc
+"duplicateLine.copySuffix": "_copy"
+```
+
+| Suffix | `a.txt` becomes | Next free name |
+| --- | --- | --- |
+| `.cp` (default) | `a.cp.txt` | `a.cp.2.txt` |
+| `.copy` | `a.copy.txt` | `a.copy.2.txt` |
+| `_copy` | `a_copy.txt` | `a_copy_2.txt` |
+| `-copy` | `a-copy.txt` | `a-copy-2.txt` |
+| `" copy"` | `a copy.txt` | `a copy 2.txt` |
+
+If the suffix starts with `.`, `_`, `-` or a space, that character also separates the number.
+Folders work the same way, without an extension (`sub` becomes `sub.cp`).
 
 ## Keyboard shortcuts
 
@@ -73,16 +93,16 @@ It uses only standard VS Code APIs, so it runs the same way in each of these edi
 
 ```sh
 npm install
-npm run package        # -> duplicate-line-0.2.1.vsix
+npm run package        # -> duplicate-line-1.0.0.vsix
 ```
 
 ## Install
 
 | Editor | How |
 | --- | --- |
-| VS Code | `code --install-extension duplicate-line-0.2.1.vsix` |
-| Windsurf (Codeium) | `windsurf --install-extension duplicate-line-0.2.1.vsix`, or Extensions view → `...` → *Install from VSIX...* |
-| code-server | `code-server --install-extension duplicate-line-0.2.1.vsix`, or upload the file and use Extensions → `...` → *Install from VSIX...* |
+| VS Code | `code --install-extension duplicate-line-1.0.0.vsix` |
+| Windsurf (Codeium) | `windsurf --install-extension duplicate-line-1.0.0.vsix`, or Extensions view → `...` → *Install from VSIX...* |
+| code-server | `code-server --install-extension duplicate-line-1.0.0.vsix`, or upload the file and use Extensions → `...` → *Install from VSIX...* |
 
 ## Develop
 
